@@ -151,7 +151,19 @@ nri_enabled: true
 
 ### Optional : Static Binary
 
-To ensure compatibility with older distributions (such as Debian 11), you can use a static containerd binary. By default, this is static binary if the system's glibc version is less than 2.34; otherwise, it is the default binary.
+The dynamically linked containerd release binary requires a recent glibc and will not
+run on older distributions (such as Debian 11, glibc 2.31). To stay compatible, Kubespray
+gathers each host's glibc version and uses the dynamically linked binary only when that
+glibc is at least `containerd_minimum_glibc_version` (default `2.34`). Otherwise — an older
+glibc, or a host that is not glibc-based at all (e.g. musl/Alpine, where the dynamic binary
+cannot run) — it falls back to the portable statically linked binary:
+
+```yaml
+containerd_minimum_glibc_version: "2.34"
+```
+
+You can still force one binary or the other by setting `containerd_static_binary`
+explicitly, which overrides the automatic detection:
 
 ```yaml
 containerd_static_binary: true

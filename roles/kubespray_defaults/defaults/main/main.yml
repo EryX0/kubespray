@@ -431,8 +431,19 @@ docker_plugins: []
 # Containerd options - thse are relevant when container_manager == 'containerd'
 containerd_use_systemd_cgroup: true
 
-# Use static containerd binary for compatibility with older distributions (e.g., Debian 11).
-containerd_static_binary: false
+# Minimum glibc version required by the dynamically linked containerd release binary.
+# Upstream builds the dynamic binary on Ubuntu 22.04 (glibc 2.35), but in practice it runs
+# on older glibc: the RHEL 9 family (glibc 2.34) is the lowest version known to work, while
+# Debian 11 (glibc 2.31) fails. 2.34 is therefore used as the floor.
+# Hosts with an older glibc fall back to the statically linked containerd binary.
+containerd_minimum_glibc_version: "2.34"
+
+# Use the statically linked containerd binary unless the host is positively known to have a
+# glibc new enough to run the dynamically linked release binary. glibc_version is gathered by
+# the containerd-common role; when it is missing or too old (e.g. Debian 11), or the host is
+# not glibc-based at all (e.g. musl/Alpine, where the dynamic binary cannot run), the static
+# binary is selected as the portable fallback.
+containerd_static_binary: "{{ not (glibc_version is defined and glibc_version is version(containerd_minimum_glibc_version, '>=')) }}"
 
 # Containerd conf default dir
 containerd_storage_dir: "/var/lib/containerd"
